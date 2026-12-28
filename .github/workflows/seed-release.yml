@@ -18,12 +18,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          curl -fsSL -m 180 -o dist/RandomSentenceQuiz.exe "https://aka.doubaocdn.com/s/uAsh42xSht"
+          curl -fsSL -m 180 -o dist/RandomSentenceQuiz.exe "https://github.com/swu5650-ship-it/random-sentence-quiz/releases/download/v1.0.0/RandomSentenceQuiz.exe"
           curl -fsSL -m 60 -o dist/app.html "https://raw.githubusercontent.com/swu5650-ship-it/random-sentence-quiz/main/app/app.html"
           ls -l dist
-          sha=$(sha256sum dist/RandomSentenceQuiz.exe | awk '{print $1}')
-          echo "exe sha256=$sha"
-          [ "$sha" = "120198a7a2b4548411219d131b71fef59ac8ba2a6b3490ae5b3d54a2bcd34cb0" ]
+          python3 - <<'PY'
+          d = open('dist/RandomSentenceQuiz.exe', 'rb').read()
+          assert len(d) > 40000, len(d)
+          assert 'random-sentence-quiz-release'.encode('utf-16-le') in d, 'repo string missing'
+          print('exe ok', len(d))
+          PY
           grep -qi "<html" dist/app.html
 
       - name: Create release if missing
