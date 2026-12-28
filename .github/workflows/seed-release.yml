@@ -1,0 +1,39 @@
+name: seed-release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch assets
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          curl -fsSL -m 180 -o dist/RandomSentenceQuiz.exe "https://aka.doubaocdn.com/s/uAsh42xSht"
+          curl -fsSL -m 60 -o dist/app.html "https://raw.githubusercontent.com/swu5650-ship-it/random-sentence-quiz/main/app/app.html"
+          ls -l dist
+          sha=$(sha256sum dist/RandomSentenceQuiz.exe | awk '{print $1}')
+          echo "exe sha256=$sha"
+          [ "$sha" = "120198a7a2b4548411219d131b71fef59ac8ba2a6b3490ae5b3d54a2bcd34cb0" ]
+          grep -qi "<html" dist/app.html
+
+      - name: Create release if missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(tr -d '\r\n ' < VERSION)
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release v$v already exists, skip"
+            exit 0
+          fi
+          gh release create "v$v" dist/RandomSentenceQuiz.exe dist/app.html --repo "$GITHUB_REPOSITORY" --title "v$v" --notes-file RELEASE_NOTES.md --latest
